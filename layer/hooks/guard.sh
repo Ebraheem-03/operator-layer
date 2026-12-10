@@ -76,30 +76,47 @@ if [ -f "$links" ] && [ -n "$repo" ] && printf '%s' "$cmd" | grep -Eq '(^|[;&|[:
 fi
 
 # --- 2. approval gate ------------------------------------------------------------
+# A command line can chain several commands (a && b; c | d). Approval covers one
+# command at a time, so find the part that matches and key the queue item on it.
 pats="$dir/needs-approval"
 [ -f "$pats" ] || exit 0
-matched=""
-while IFS= read -r pat; do
-  case $pat in ''|'#'*) continue ;; esac
-  if printf '%s' "$cmd" | grep -Eq -- "$pat"; then matched=$pat; break; fi
-done <"$pats"
+parts=$(printf '%s\n' "$cmd" | awk '{ gsub(/&&|\|\||;|\|/, "\n"); print }' |
+  sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v '^$' || true)
+nparts=$(printf '%s\n' "$parts" | grep -c . || true)
+matched="" gated=""
+while IFS= read -r part; do
+  [ -n "$part" ] || continue
+  while IFS= read -r pat; do
+    case $pat in ''|'#'*) continue ;; esac
+    if printf '%s' "$part" | grep -Eq -- "$pat"; then matched=$pat; gated=$part; break; fi
+  done <"$pats"
+  [ -n "$matched" ] && break
+done <<EOF_PARTS
+$parts
+EOF_PARTS
 [ -n "$matched" ] || exit 0
 
+alone="Run it as a command on its own: $gated"
 qd=$(queue_dir "$p")
 for f in "$qd"/Q[0-9][0-9][0-9][0-9].md; do
   [ -e "$f" ] || continue
   [ "$(q_field "$f" kind)" = approval ] || continue
-  [ "$(q_field "$f" command)" = "$cmd" ] || continue
+  [ "$(q_field "$f" command)" = "$gated" ] || continue
   case $(q_field "$f" status) in
     approved)
+      if [ "$nparts" -gt 1 ]; then
+        block "Approved as $(q_field "$f" id), but only as a separate command, not inside a chain. Do the other steps first, then: $alone"
+      fi
       q_set "$f" status used
       q_set "$f" used "$(now)"
-      ledger_add "$p" "ran approved command ($(q_field "$f" id)): $cmd"
+      ledger_add "$p" "ran approved command ($(q_field "$f" id)): $gated"
       exit 0 ;;
-    open) block "Held: this command is waiting for approval as $(q_field "$f" id). Work on something else; the next session start shows the answer." ;;
-    rejected) block "Rejected by a human ($(q_field "$f" id)): don't run this command. Read the answer in the queue item and take another approach." ;;
+    open) block "Held: '$gated' is waiting for approval as $(q_field "$f" id). Work on something else; the next session start shows the answer." ;;
+    rejected) block "Rejected by a human ($(q_field "$f" id)): don't run '$gated'. Read the answer in the queue item and take another approach." ;;
   esac
 done
-id=$(queue_add "$p" approval "An agent wants to run a command that matches '$matched'. Approve or reject it." "$cmd")
-ledger_add "$p" "held command for approval ($id): $cmd"
-block "Held for human approval as $id: this command matches '$matched' in the operator layer's needs-approval list. Don't retry it or find a way around it. Carry on with other work; the decision will appear at the next session start."
+id=$(queue_add "$p" approval "An agent wants to run a command that matches '$matched'. Approve or reject it." "$gated")
+ledger_add "$p" "held command for approval ($id): $gated"
+extra=""
+[ "$nparts" -gt 1 ] && extra=" Nothing in this command line ran. Run the other steps without it; once approved, $(printf '%s' "$alone" | sed 's/^R/r/')."
+block "Held for human approval as $id: '$gated' matches '$matched' in the operator layer's needs-approval list. Don't retry it or find a way around it. Carry on with other work; the decision will appear at the next session start.$extra"

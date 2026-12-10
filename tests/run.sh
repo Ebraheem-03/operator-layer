@@ -120,6 +120,18 @@ check '[ $r3 -eq 0 ] && [ "$(qf Q0001 status)" = used ]' "approved command not a
 bashcall 'git push origin main'; r4=$HRC
 check '[ $r4 -eq 2 ] && [ -e "$O/products/app/queue/Q0002.md" ]' "approval reused"
 
+setup "${S}a gated command inside a chain is held on its own, and its approval works alone"
+attach
+bashcall 'git add CHANGELOG.md && git commit -m "notes" && git push origin main'; r1=$HRC
+check '[ $r1 -eq 2 ] && [ "$(qf Q0001 command)" = "git push origin main" ] && printf "%s" "$HERR" | grep -q "on its own: git push origin main"' "chain not keyed on the push (rc=$r1): $HERR"
+op answer app Q0001 approve >/dev/null 2>&1
+bashcall 'git commit -m x && git push origin main'; r2=$HRC
+check '[ $r2 -eq 2 ] && [ "$(qf Q0001 status)" = approved ] && printf "%s" "$HERR" | grep -q "only as a separate command"' "approval used inside a chain (rc=$r2)"
+bashcall 'git push origin main'; r3=$HRC
+check '[ $r3 -eq 0 ] && [ "$(qf Q0001 status)" = used ]' "approved push alone not allowed (rc=$r3)"
+bashcall 'echo done; git status | cat'; r4=$HRC
+check '[ $r4 -eq 0 ]' "harmless chain held (rc=$r4)"
+
 setup "${S}approval gate respects a rejection"
 attach
 bashcall 'npm publish'; op answer app Q0001 reject "not before the release notes" >/dev/null 2>&1

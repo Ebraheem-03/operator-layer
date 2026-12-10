@@ -38,7 +38,7 @@ The hooks run from this repo:
 
 - SessionStart gives the agent the last eight ledger lines and the decision queue: what's still open, and any answers that came back since the last session (each answer shown once).
 - Stop appends a ledger line after every turn with the branch, commit and number of uncommitted files.
-- PreToolUse has three jobs. It blocks force-adding the layer's files (`git add -f .claude`, `git add -f .`) and blocks a commit while any of them is staged. It stops agents from answering queue items or editing the queue, the approval list, the hooks or the CLI. And it holds commands that match `products/<name>/needs-approval`: the first try files an approval item and tells the agent to carry on with something else. After a human approves that exact command, the next identical run goes through once.
+- PreToolUse has three jobs. It blocks force-adding the layer's files (`git add -f .claude`, `git add -f .`) and blocks a commit while any of them is staged. It stops agents from answering queue items or editing the queue, the approval list, the hooks or the CLI. And it holds commands that match `products/<name>/needs-approval`: the first try files an approval item and tells the agent to carry on with something else. In a chained command line (`git commit -m x && git push origin main`) only the matching part is held, and the agent is told to run it on its own. After a human approves that exact command, the next identical run goes through once.
 
 The default approval list holds `git push`, `npm`/`pnpm`/`yarn publish`, `gh pr merge`, `gh release create`, `terraform`/`tofu apply` and `destroy`, `kubectl apply` and `delete`, and migrations aimed at production. Edit the file per product.
 
@@ -102,7 +102,7 @@ op sync <name>                           # mirror the queue to GitHub issues and
 bash tests/run.sh
 ```
 
-94 checks, run once with jq and once with the python3 fallback: attach and detach (including through a symlinked path, as with macOS temp folders), refusal to overwrite, a clean `git status` after attaching, the commit and force-add blocks, approve-once and reject, self-approval attempts, session context, the Stop ledger line, the CLI, and `op sync` against a fake `gh`. CI runs them on Linux, on macOS and on macOS's bash 3.2, along with shellcheck, actionlint and a gitleaks scan.
+102 checks, run once with jq and once with the python3 fallback: attach and detach (including through a symlinked path, as with macOS temp folders), refusal to overwrite, a clean `git status` after attaching, the commit and force-add blocks, approve-once and reject, a gated command inside a chain, self-approval attempts, session context, the Stop ledger line, the CLI, and `op sync` against a fake `gh`. CI runs them on Linux, on macOS and on macOS's bash 3.2, along with shellcheck, actionlint and a gitleaks scan.
 
 ## Limits
 
@@ -114,7 +114,7 @@ Answers given on the phone wait until the next `op sync` on the Mac.
 
 The layer is linked by absolute path, so if you move the operator repo, run `op attach` again for each product.
 
-It has been tested through its hooks and CLI, not yet in a long live session with real agents.
+A live run with a real Claude session (10 Dec 2026) attached it to a sample repo and checked that `git status` stayed clean, that a `git push` was held and filed for approval, and that the agent filed its question with op-ask instead of waiting. That run also found the chained-command gap fixed above. It has not yet been used in a long session.
 
 ## License
 
