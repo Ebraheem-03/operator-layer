@@ -95,6 +95,9 @@ done <<EOF_PARTS
 $parts
 EOF_PARTS
 [ -n "$matched" ] || exit 0
+# Output redirects (2>&1, >/dev/null, > log) don't change what a command does, so
+# drop them before storing or comparing: 'git push 2>&1' and 'git push' are one approval.
+gated=$(printf '%s' "$gated" | sed -E -e ':a' -e 's/[[:space:]]+[0-9]*(>>?|<)[[:space:]]*(&[0-9]+|[^[:space:]]+)[[:space:]]*$//' -e 'ta' -e 's/[[:space:]]+/ /g')
 
 alone="Run it as a command on its own: $gated"
 qd=$(queue_dir "$p")

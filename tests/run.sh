@@ -129,6 +129,11 @@ bashcall 'git commit -m x && git push origin main'; r2=$HRC
 check '[ $r2 -eq 2 ] && [ "$(qf Q0001 status)" = approved ] && printf "%s" "$HERR" | grep -q "only as a separate command"' "approval used inside a chain (rc=$r2)"
 bashcall 'git push origin main'; r3=$HRC
 check '[ $r3 -eq 0 ] && [ "$(qf Q0001 status)" = used ]' "approved push alone not allowed (rc=$r3)"
+bashcall 'git push origin main 2>&1'; r5=$HRC
+check '[ $r5 -eq 2 ] && [ "$(qf Q0002 command)" = "git push origin main" ]' "redirect kept in the stored command: $(qf Q0002 command)"
+op answer app Q0002 approve >/dev/null 2>&1
+bashcall 'git   push origin main > /dev/null'; r6=$HRC
+check '[ $r6 -eq 0 ] && [ "$(qf Q0002 status)" = used ]' "approval missed because of a redirect (rc=$r6)"
 bashcall 'echo done; git status | cat'; r4=$HRC
 check '[ $r4 -eq 0 ]' "harmless chain held (rc=$r4)"
 

@@ -102,7 +102,7 @@ op sync <name>                           # mirror the queue to GitHub issues and
 bash tests/run.sh
 ```
 
-102 checks, run once with jq and once with the python3 fallback: attach and detach (including through a symlinked path, as with macOS temp folders), refusal to overwrite, a clean `git status` after attaching, the commit and force-add blocks, approve-once and reject, a gated command inside a chain, self-approval attempts, session context, the Stop ledger line, the CLI, and `op sync` against a fake `gh`. CI runs them on Linux, on macOS and on macOS's bash 3.2, along with shellcheck, actionlint and a gitleaks scan.
+106 checks, run once with jq and once with the python3 fallback: attach and detach (including through a symlinked path, as with macOS temp folders), refusal to overwrite, a clean `git status` after attaching, the commit and force-add blocks, approve-once and reject, a gated command inside a chain or with an output redirect, self-approval attempts, session context, the Stop ledger line, the CLI, and `op sync` against a fake `gh`. CI runs them on Linux, on macOS and on macOS's bash 3.2, along with shellcheck, actionlint and a gitleaks scan.
 
 ## Limits
 
