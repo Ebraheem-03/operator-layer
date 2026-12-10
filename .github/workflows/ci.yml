@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths: ["bin/**", "layer/**", "tests/**", ".github/**"]
+  pull_request:
+    paths: ["bin/**", "layer/**", "tests/**", ".github/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: shellcheck -x bin/op layer/hooks/*.sh tests/run.sh tests/bin/gh
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            shell: bash
+          - os: macos-latest
+            shell: bash
+          - os: macos-latest
+            shell: /bin/bash
+            name: bash 3.2
+    name: test (${{ matrix.os }}${{ matrix.name && format(', {0}', matrix.name) || '' }})
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell version
+        run: ${{ matrix.shell }} --version | head -n 1
+      - name: Tests (jq and python3 paths)
+        run: ${{ matrix.shell }} tests/run.sh
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

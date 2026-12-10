@@ -1,0 +1,9 @@
+# Commands that wait for a human before they run. One extended regex per line.
+# The guard hook files an approval item in the queue when a command matches.
+# Edit products/<name>/needs-approval to change this for one product.
+(^|[;&|[:space:]])git[[:space:]]+push([[:space:]]|$)
+(^|[;&|[:space:]])(npm|pnpm|yarn)[[:space:]]+publish([[:space:]]|$)
+(^|[;&|[:space:]])gh[[:space:]]+(pr[[:space:]]+merge|release[[:space:]]+create)([[:space:]]|$)
+(^|[;&|[:space:]])(terraform|tofu)[[:space:]]+(apply|destroy)([[:space:]]|$)
+(^|[;&|[:space:]])kubectl[[:space:]]+(apply|delete)([[:space:]]|$)
+(migrate|migration)[^[:space:]]*[[:space:]].*(deploy|prod|production)

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Fake gh for tests. Logs calls; behaviour from files in $FAKE_GH.
+echo "$*" >> "$FAKE_GH/calls"
+case "$1 $2" in
+  "label create") exit 0 ;;
+  "issue create") n=$(( $(cat "$FAKE_GH/next" 2>/dev/null || echo 41) + 1 )); echo $n > "$FAKE_GH/next"; echo "https://github.com/me/ops/issues/$n" ;;
+  "issue view") cat "$FAKE_GH/comment-$3" 2>/dev/null; exit 0 ;;
+  "issue close") exit 0 ;;
+  *) exit 1 ;;
+esac
