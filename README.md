@@ -114,7 +114,7 @@ Answers given on the phone wait until the next `op sync` on the Mac.
 
 The layer is linked by absolute path, so if you move the operator repo, run `op attach` again for each product.
 
-A live run with a real Claude session (10 Dec 2026) attached it to a sample repo and checked that `git status` stayed clean, that a `git push` was held and filed for approval, and that the agent filed its question with op-ask instead of waiting. That run also found the chained-command gap fixed above. It has not yet been used in a long session.
+Live runs with a real Claude session (10 Dec 2026) attached it to a sample repo. `git status` stayed clean. A `git push` was held and filed for approval, and the agent filed its version question with op-ask instead of waiting. After one approval the push went through once, and the pushed commit held only the agent's change. The first two runs found the gaps fixed above: approval keyed on a whole chained command line, then on a `2>&1` redirect. The third run passed every check. It has not yet been used in a long session.
 
 ## License
 
