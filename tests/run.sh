@@ -13,6 +13,7 @@ setup() { # fresh operator repo copy + product repo
   T=$(mktemp -d)
   O="$T/ops"; P="$T/My App"
   mkdir -p "$O" "$P"
+  O=$(cd "$O" && pwd -P); P=$(cd "$P" && pwd -P); T=$(cd "$T" && pwd -P)  # macOS: /var is a link to /private/var
   cp -R "$SRC/bin" "$SRC/layer" "$O/"; mkdir -p "$O/products"
   ( cd "$P" && git init -q -b main && git config user.email t@t && git config user.name t && echo hi > README.md && git add -A && git commit -q -m init )
   export FAKE_GH="$T/gh"; mkdir -p "$FAKE_GH"
@@ -43,6 +44,11 @@ check '[ -z "$(cd "$P" && git status --porcelain)" ]' "product shows changes: $(
 check 'grep -q "operator-layer" "$P/.git/info/exclude" && grep -qx ".claude/settings.local.json" "$P/.git/info/exclude"' "exclude block missing"
 check '[ "$(cat "$O/products/app/repo")" = "$P" ] && [ -f "$O/products/app/needs-approval" ] && grep -q attached "$O/products/app/ledger.md"' "product state missing"
 if command -v jq >/dev/null 2>&1; then check 'jq -e .hooks.PreToolUse "$P/.claude/settings.local.json" >/dev/null' "settings is not valid JSON"; fi
+
+setup "${S}attach works through a symlinked path (like /var on macOS)"
+ln -s "$P" "$T/link-to-app"
+op attach "$T/link-to-app" app >/dev/null 2>&1; rc=$?
+check '[ $rc -eq 0 ] && [ "$(cat "$O/products/app/repo")" = "$P" ] && [ -L "$P/.claude/agents/op-triage.md" ]' "attach via symlink failed ($rc)"
 
 setup "${S}git add -A never picks up the layer"
 attach

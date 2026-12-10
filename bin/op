@@ -9,7 +9,7 @@
 #   op note <name> <text...>            add a line to the progress ledger
 #   op sync <name>                      mirror the queue to GitHub issues in this operator repo
 set -u
-OP_HOME=$(cd "$(dirname "$0")/.." && pwd)
+OP_HOME=$(cd "$(dirname "$0")/.." && pwd -P)
 export OP_HOME
 # shellcheck source=layer/hooks/lib.sh
 . "$OP_HOME/layer/hooks/lib.sh"
@@ -56,7 +56,7 @@ EOF
 cmd_attach() {
   [ $# -ge 1 ] || usage 1
   local repo name dir l src tgt excl
-  repo=$(cd "$1" 2>/dev/null && pwd) || op_die "no such folder: $1"
+  repo=$(cd "$1" 2>/dev/null && pwd -P) || op_die "no such folder: $1"
   git -C "$repo" rev-parse --git-dir >/dev/null 2>&1 || op_die "$repo is not a git repository"
   [ "$(git -C "$repo" rev-parse --show-toplevel)" = "$repo" ] || op_die "point op attach at the repository's top folder"
   have_json_tool || op_die "the hooks need jq or python3; install one first"

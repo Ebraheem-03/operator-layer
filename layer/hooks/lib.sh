@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Shared by the op CLI and the hooks. bash 3.2 (macOS) and bash 5.
 
-OP_HOME=${OP_HOME:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}
+OP_HOME=${OP_HOME:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)}
 
 op_die() { printf 'op: %s\n' "$*" >&2; exit 1; }
 
